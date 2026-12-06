@@ -123,10 +123,9 @@ bool CP25Network::writeData(CMetaData& data)
 			break;
 
 		case 0x65U: {
-				NETWORK network = NETWORK::NET;
 				uint32_t srcId = 0U, dstId = 0U;
 				bool grp = true;
-				data.getP25(network, srcId, dstId, grp);
+				data.getP25(m_network, srcId, dstId, grp);
 
 				::memcpy(buffer, REC65, 17U);
 
@@ -142,10 +141,9 @@ bool CP25Network::writeData(CMetaData& data)
 			break;
 
 		case 0x66U: {
-				NETWORK network = NETWORK::NET;
 				uint32_t srcId = 0U, dstId = 0U;
 				bool grp = true;
-				data.getP25(network, srcId, dstId, grp);
+				data.getP25(m_network, srcId, dstId, grp);
 
 				::memcpy(buffer, REC66, 17U);
 
@@ -405,7 +403,9 @@ bool CP25Network::read(CMetaData& data)
 		break;
 	}
 
-	return true;
+	// Until both IDs have been seen there is no metadata, and saying there
+	// is would reset the transmission before it starts
+	return (m_srcId > 0U) && (m_dstId > 0U);
 }
 
 bool CP25Network::read()
