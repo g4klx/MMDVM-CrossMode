@@ -1267,7 +1267,7 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 
 		std::string dst = find(m_nxdnDStarTGs, destination);
 		if (dst != NULL_CALLSIGN) {
-			std::string src = m_dmrLookup.lookup(source);
+			std::string src = m_nxdnLookup.lookup(source);
 			if (src != NULL_CALLSIGN) {
 				LogDebug("NXDN => D-Star, %u>TG%u -> %s>%s", source, destination, src.c_str(), dst.c_str());
 
@@ -1286,11 +1286,11 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 				if (src != NULL_CALLSIGN) {
 					uint32_t id = m_dmrLookup.lookup(src);
 					if (id != NULL_ID32) {
-						LogDebug("NXDN => DMR, %u>TG%u -> %u>%u:TG%u", source, destination, source, slotTG.first, slotTG.second);
+						LogDebug("NXDN => DMR, %u>TG%u -> %u>%u:TG%u", source, destination, id, slotTG.first, slotTG.second);
 
 						m_net.m_mode    = DATA_MODE::DMR;
 						m_net.DMR.slot  = slotTG.first;
-						m_net.DMR.srcId = source;
+						m_net.DMR.srcId = id;
 						m_net.DMR.dstId = slotTG.second;
 						m_net.DMR.group = true;
 
@@ -1402,11 +1402,11 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 				if (src != NULL_CALLSIGN) {
 					uint32_t id = m_dmrLookup.lookup(src);
 					if (id != NULL_ID32) {
-						LogDebug("DMR <= NXDN, %u>%u:TG%u <- %u>TG%u", source, slotTG.first, slotTG.second, source, destination);
+						LogDebug("DMR <= NXDN, %u>%u:TG%u <- %u>TG%u", id, slotTG.first, slotTG.second, source, destination);
 
 						m_rf.m_mode    = DATA_MODE::DMR;
 						m_rf.DMR.slot  = slotTG.first;
-						m_rf.DMR.srcId = source;
+						m_rf.DMR.srcId = id;
 						m_rf.DMR.dstId = slotTG.second;
 						m_rf.DMR.group = true;
 
