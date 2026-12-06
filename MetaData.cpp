@@ -339,7 +339,11 @@ void CMetaData::setDStar(NETWORK network, const uint8_t* source, const uint8_t* 
 	assert(destination != nullptr);
 
 	std::string srcCallsign = bytesToString(source, DSTAR_LONG_CALLSIGN_LENGTH);
-	std::string dstCallsign = bytesToString(destination, DSTAR_LONG_CALLSIGN_LENGTH);
+
+	// The whole UR field, so destinations such as "DMR-91" and "       I"
+	// match the mappings; only the trailing padding goes
+	std::string dstCallsign((const char*)destination, DSTAR_LONG_CALLSIGN_LENGTH);
+	dstCallsign.erase(dstCallsign.find_last_not_of(' ') + 1U);
 
 	if (network == NETWORK::RF) {
 		m_net.reset();
