@@ -604,7 +604,7 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 			if (tg != NULL_ID32) {
 				LogDebug("DMR => P25, %u>%u:TG%u -> %u>TG%u", source, slot, destination, source, tg);
 
-				m_rf.m_mode  = DATA_MODE::P25;
+				m_net.m_mode    = DATA_MODE::P25;
 				m_net.P25.srcId = source;
 				m_net.P25.dstId = tg;
 				m_net.P25.group = true;
