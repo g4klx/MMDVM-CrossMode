@@ -78,7 +78,8 @@ void Log(unsigned int level, const char* fmt, ...)
 	va_list vl;
 	va_start(vl, fmt);
 
-	::vsnprintf(buffer + ::strlen(buffer), 500, fmt, vl);
+	size_t len = ::strlen(buffer);
+	::vsnprintf(buffer + len, sizeof(buffer) - len, fmt, vl);
 
 	va_end(vl);
 
