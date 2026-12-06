@@ -162,6 +162,10 @@ bool CMetaData::setTranscoder()
 		return false;
 	}
 
+	// Straight through traffic doesn't use the transcoder
+	if (m_rf.m_mode == m_net.m_mode)
+		return true;
+
 	switch (m_direction) {
 	case DIRECTION::RF_TO_NET:
 		return m_transcoder.setConversion(transRFMode, transNetMode);
@@ -1627,6 +1631,11 @@ bool CMetaData::setData(const uint8_t* data)
 
 	if ((m_rf.m_mode == DATA_MODE::NONE) || (m_net.m_mode == DATA_MODE::NONE))
 		return false;
+
+	// Straight through traffic is sent raw, the transcoder is not used, and
+	// counting its frames here would hold off the end of the transmission
+	if (!isTranscode())
+		return true;
 
 	bool ret = m_transcoder.write(data);
 	if (!ret)
