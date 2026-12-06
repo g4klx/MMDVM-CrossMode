@@ -538,10 +538,9 @@ void CDMRNetwork::clock(unsigned int ms)
 {
 	m_pingTimer.clock(ms);
 	if (m_pingTimer.isRunning() && m_pingTimer.hasExpired()) {
-		if (m_network == NETWORK::RF)
-			writePing();
-		else
-			writeConfig();
+		// DMRGateway takes a ping from the repeater side as MMDVM-Host
+		// sends it; a config packet there is unknown to it.
+		writePing();
 		m_pingTimer.start();
 	}
 
