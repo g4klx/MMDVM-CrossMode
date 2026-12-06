@@ -84,8 +84,7 @@ m_rawLength(0U),
 m_count(0U)
 {
 	assert(!callsign.empty());
-	assert(dmrId > 0U);
-	assert(nxdnId > 0U);
+	// A DMR or NXDN ID of 0: the station has none, so no call falls back on it
 
 	// The longest data possible
 	m_data    = new uint8_t[PCM_DATA_LENGTH];
@@ -360,7 +359,7 @@ void CMetaData::setDStar(NETWORK network, const uint8_t* source, const uint8_t* 
 
 		std::pair<uint8_t, uint32_t> dst = find(m_dstarDMRDests, dstCallsign);
 		if (dst.second != NULL_ID32) {
-			uint32_t srcId = m_dmrLookup.lookup(srcCallsign);
+			uint32_t srcId = dmrId(srcCallsign);
 			if (srcId != NULL_ID32) {
 				LogDebug("D-Star => DMR, %s>%s -> %u>%u:TG%u", srcCallsign.c_str(), dstCallsign.c_str(), srcId, dst.first, dst.second);
 
@@ -390,7 +389,7 @@ void CMetaData::setDStar(NETWORK network, const uint8_t* source, const uint8_t* 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint32_t dstId = find(m_dstarP25Dests, dstCallsign);
 			if (dstId != NULL_ID32) {
-				uint32_t srcId = m_dmrLookup.lookup(srcCallsign);
+				uint32_t srcId = dmrId(srcCallsign);
 				if (srcId != NULL_ID32) {
 					LogDebug("D-Star => P25, %s>%s -> %u>TG%u", srcCallsign.c_str(), dstCallsign.c_str(), srcId, dstId);
 
@@ -407,7 +406,7 @@ void CMetaData::setDStar(NETWORK network, const uint8_t* source, const uint8_t* 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint16_t dstId = find(m_dstarNXDNDests, dstCallsign);
 			if (dstId != NULL_ID16) {
-				uint16_t srcId = m_nxdnLookup.lookup(srcCallsign);
+				uint16_t srcId = nxdnId(srcCallsign);
 				if (srcId != NULL_ID16) {
 					LogDebug("D-Star => NXDN, %s>%s -> %u>TG%u", srcCallsign.c_str(), dstCallsign.c_str(), srcId, dstId);
 
@@ -462,7 +461,7 @@ void CMetaData::setDStar(NETWORK network, const uint8_t* source, const uint8_t* 
 
 		std::pair<uint8_t, uint32_t> slotTG = find(m_dmrDStarTGs, dstCallsign);
 		if (slotTG.second != NULL_ID32) {
-			uint32_t srcId = m_dmrLookup.lookup(srcCallsign);
+			uint32_t srcId = dmrId(srcCallsign);
 			if (srcId != NULL_ID32) {
 				LogDebug("DMR <= D-Star, %u>%u:TG%u <- %s>%s", srcId, slotTG.first, slotTG.second, srcCallsign.c_str(), dstCallsign.c_str());
 
@@ -492,7 +491,7 @@ void CMetaData::setDStar(NETWORK network, const uint8_t* source, const uint8_t* 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint32_t tg = find(m_p25DStarTGs, dstCallsign);
 			if (tg != NULL_ID32) {
-				uint32_t id = m_dmrLookup.lookup(srcCallsign);
+				uint32_t id = dmrId(srcCallsign);
 				if (id != NULL_ID32) {
 					LogDebug("P25 <= D-Star, %u>TG%u <- %s>%s", id, tg, srcCallsign.c_str(), dstCallsign.c_str());
 
@@ -509,7 +508,7 @@ void CMetaData::setDStar(NETWORK network, const uint8_t* source, const uint8_t* 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint16_t tg = find(m_nxdnDStarTGs, dstCallsign);
 			if (tg != NULL_ID16) {
-				uint16_t id = m_nxdnLookup.lookup(srcCallsign);
+				uint16_t id = nxdnId(srcCallsign);
 				if (id != NULL_ID16) {
 					LogDebug("NXDN <= D-Star, %u>TG%u <- %s>%s", id, tg, srcCallsign.c_str(), dstCallsign.c_str());
 
@@ -575,7 +574,7 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 
 		std::string dst = find(m_dmrDStarTGs, slot, destination);
 		if (dst != NULL_CALLSIGN) {
-			std::string src = m_dmrLookup.lookup(source);
+			std::string src = dmrCallsign(source);
 			if (src != NULL_CALLSIGN) {
 				LogDebug("DMR => D-Star, %u>%u:TG%u -> %s>%s", source, slot, destination, src.c_str(), dst.c_str());
 
@@ -590,7 +589,7 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint8_t dgId = find(m_dmrYSFTGs, slot, destination);
 			if (dgId != NULL_DGID) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("DMR => YSF, %u>%u:TG%u -> %s>%u", source, slot, destination, src.c_str(), dgId);
 
@@ -620,9 +619,9 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint16_t tg = find(m_dmrNXDNTGs, slot, destination);
 			if (tg != NULL_ID16) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
-					uint16_t id = m_nxdnLookup.lookup(src);
+					uint16_t id = nxdnId(src);
 					if (id != NULL_ID16) {
 						LogDebug("DMR => NXDN, %u>%u:TG%u -> %u>TG%u", source, slot, destination, id, tg);
 
@@ -640,7 +639,7 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			std::pair<uint8_t, uint32_t> tg = std::make_pair(slot, destination);
 			if (tg == m_dmrFMTG) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("DMR => FM, %u>%u:TG%u -> %s", source, slot, destination, src.c_str());
 
@@ -700,7 +699,7 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 
 		std::string dest = find(m_dstarDMRDests, slot, destination);
 		if (dest != NULL_CALLSIGN) {
-			std::string src = m_dmrLookup.lookup(source);
+			std::string src = dmrCallsign(source);
 			if (src != NULL_CALLSIGN) {
 				LogDebug("D-Star <= DMR, %s>%s <- %u>%u:TG%u", src.c_str(), dest.c_str(), source, slot, destination);
 
@@ -715,7 +714,7 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint8_t dgId = find(m_ysfDMRDGIds, slot, destination);
 			if (dgId != NULL_DGID) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("YSF <= DMR, %s>%u <- %u>%u:TG%u", src.c_str(), dgId, source, slot, destination);
 
@@ -745,9 +744,9 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint16_t tg = find(m_nxdnDMRTGs, slot, destination);
 			if (tg != NULL_ID16) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
-					uint16_t id = m_nxdnLookup.lookup(src);
+					uint16_t id = nxdnId(src);
 					if (id != NULL_ID16) {
 						LogDebug("NXDN <= DMR, %u>TG%u <- %u>%u:TG%u", id, tg, source, slot, destination);
 
@@ -765,7 +764,7 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			std::pair<uint8_t, uint32_t> tg = std::make_pair(slot, destination);
 			if (tg == m_dmrFMTG) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("FM <= DMR, %s <- %u>%u:TG%u", src.c_str(), source, slot, destination);
 
@@ -844,7 +843,7 @@ void CMetaData::setYSF(NETWORK network, const uint8_t* source, uint8_t dgId)
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			std::pair<uint8_t, uint32_t> dst = find(m_ysfDMRDGIds, dgId);
 			if (dst.second != NULL_ID32) {
-				uint32_t srcId = m_dmrLookup.lookup(srcCallsign);
+				uint32_t srcId = dmrId(srcCallsign);
 				if (srcId != NULL_ID32) {
 					LogDebug("YSF => DMR, %s>%u -> %u>%u:TG%u", srcCallsign.c_str(), dgId, srcId, dst.first, dst.second);
 
@@ -862,7 +861,7 @@ void CMetaData::setYSF(NETWORK network, const uint8_t* source, uint8_t dgId)
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint32_t dstId = find(m_ysfP25DGIds, dgId);
 			if (dstId != NULL_ID32) {
-				uint32_t srcId = m_dmrLookup.lookup(srcCallsign);
+				uint32_t srcId = dmrId(srcCallsign);
 				if (srcId != NULL_ID32) {
 					LogDebug("YSF => P25, %s>%u -> %u>TG%u", srcCallsign.c_str(), dgId, srcId, dstId);
 
@@ -879,7 +878,7 @@ void CMetaData::setYSF(NETWORK network, const uint8_t* source, uint8_t dgId)
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint16_t dstId = find(m_ysfNXDNDGIds, dgId);
 			if (dstId != NULL_ID16) {
-				uint16_t srcId = m_nxdnLookup.lookup(srcCallsign);
+				uint16_t srcId = nxdnId(srcCallsign);
 				if (srcId != NULL_ID16) {
 					LogDebug("YSF => NXDN, %s>%u -> %u>TG%u", srcCallsign.c_str(), dgId, srcId, dstId);
 
@@ -946,7 +945,7 @@ void CMetaData::setYSF(NETWORK network, const uint8_t* source, uint8_t dgId)
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			std::pair<uint8_t, uint32_t> slotTG = find(m_dmrYSFTGs, dgId);
 			if (slotTG.second != NULL_ID32) {
-				uint32_t srcId = m_dmrLookup.lookup(srcCallsign);
+				uint32_t srcId = dmrId(srcCallsign);
 				if (srcId != NULL_ID32) {
 					LogDebug("DMR <= YSF, %u>%u:TG%u <- %s>%u", srcId, slotTG.first, slotTG.second, srcCallsign.c_str(), dgId);
 
@@ -964,7 +963,7 @@ void CMetaData::setYSF(NETWORK network, const uint8_t* source, uint8_t dgId)
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint32_t tg = find(m_p25YSFTGs, dgId);
 			if (tg != NULL_ID32) {
-				uint32_t id = m_dmrLookup.lookup(srcCallsign);
+				uint32_t id = dmrId(srcCallsign);
 				if (id != NULL_ID32) {
 					LogDebug("P25 <= YSF, %u>TG%u <- %s>%u", id, tg, srcCallsign.c_str(), dgId);
 
@@ -981,7 +980,7 @@ void CMetaData::setYSF(NETWORK network, const uint8_t* source, uint8_t dgId)
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint16_t tg = find(m_nxdnYSFTGs, dgId);
 			if (tg != NULL_ID16) {
-				uint16_t id = m_nxdnLookup.lookup(srcCallsign);
+				uint16_t id = nxdnId(srcCallsign);
 				if (id != NULL_ID16) {
 					LogDebug("NXDN <= YSF, %u>TG%u <- %s>%u", id, tg, srcCallsign.c_str(), dgId);
 
@@ -1045,7 +1044,7 @@ void CMetaData::setP25(NETWORK network, uint32_t source, uint32_t destination, b
 
 		std::string dst = find(m_p25DStarTGs, destination);
 		if (dst != NULL_CALLSIGN) {
-			std::string src = m_dmrLookup.lookup(source);
+			std::string src = dmrCallsign(source);
 			if (src != NULL_CALLSIGN) {
 				LogDebug("P25 => D-Star, %u>TG%u -> %s>%s", source, destination, src.c_str(), dst.c_str());
 
@@ -1075,7 +1074,7 @@ void CMetaData::setP25(NETWORK network, uint32_t source, uint32_t destination, b
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint8_t dgId = find(m_p25YSFTGs, destination);
 			if (dgId != NULL_DGID) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("P25 => YSF, %u>TG%u -> %s>%u", source, destination, src.c_str(), dgId);
 
@@ -1091,9 +1090,9 @@ void CMetaData::setP25(NETWORK network, uint32_t source, uint32_t destination, b
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint16_t tg = find(m_p25NXDNTGs, destination);
 			if (tg != NULL_ID16) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
-					uint16_t id = m_nxdnLookup.lookup(src);
+					uint16_t id = nxdnId(src);
 					if (id != NULL_ID16) {
 						LogDebug("P25 => NXDN, %u>TG%u -> %u>TG%u", source, destination, id, tg);
 
@@ -1110,7 +1109,7 @@ void CMetaData::setP25(NETWORK network, uint32_t source, uint32_t destination, b
 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			if (destination == m_p25FMTG) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("P25 => FM, %u>TG%u -> %s", source, destination, src.c_str());
 
@@ -1154,7 +1153,7 @@ void CMetaData::setP25(NETWORK network, uint32_t source, uint32_t destination, b
 
 		std::string dest = find(m_dstarP25Dests, destination);
 		if (dest != NULL_CALLSIGN) {
-			std::string src = m_dmrLookup.lookup(source);
+			std::string src = dmrCallsign(source);
 			if (src != NULL_CALLSIGN) {
 				LogDebug("D-Star <= P25, %s>%s <- %u>TG%u", src.c_str(), dest.c_str(), source, destination);
 
@@ -1184,7 +1183,7 @@ void CMetaData::setP25(NETWORK network, uint32_t source, uint32_t destination, b
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint8_t dgId = find(m_ysfP25DGIds, destination);
 			if (dgId != NULL_DGID) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("YSF <= P25, %s>%u <- %u>TG%u", src.c_str(), dgId, source, destination);
 
@@ -1200,9 +1199,9 @@ void CMetaData::setP25(NETWORK network, uint32_t source, uint32_t destination, b
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint16_t tg = find(m_nxdnP25TGs, destination);
 			if (tg != NULL_ID16) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
-					uint16_t id = m_nxdnLookup.lookup(src);
+					uint16_t id = nxdnId(src);
 					if (id != NULL_ID16) {
 						LogDebug("NXDN <= P25, %u>TG%u <- %u>TG%u", id, tg, source, destination);
 
@@ -1219,7 +1218,7 @@ void CMetaData::setP25(NETWORK network, uint32_t source, uint32_t destination, b
 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			if (destination == m_p25FMTG) {
-				std::string src = m_dmrLookup.lookup(source);
+				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("FM <= P25, %s <- %u>TG%u", src.c_str(), source, destination);
 
@@ -1271,7 +1270,7 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 
 		std::string dst = find(m_nxdnDStarTGs, destination);
 		if (dst != NULL_CALLSIGN) {
-			std::string src = m_nxdnLookup.lookup(source);
+			std::string src = nxdnCallsign(source);
 			if (src != NULL_CALLSIGN) {
 				LogDebug("NXDN => D-Star, %u>TG%u -> %s>%s", source, destination, src.c_str(), dst.c_str());
 
@@ -1286,9 +1285,9 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			std::pair<uint8_t, uint32_t> slotTG = find(m_nxdnDMRTGs, destination);
 			if (slotTG.second != NULL_ID32) {
-				std::string src = m_nxdnLookup.lookup(source);
+				std::string src = nxdnCallsign(source);
 				if (src != NULL_CALLSIGN) {
-					uint32_t id = m_dmrLookup.lookup(src);
+					uint32_t id = dmrId(src);
 					if (id != NULL_ID32) {
 						LogDebug("NXDN => DMR, %u>TG%u -> %u>%u:TG%u", source, destination, id, slotTG.first, slotTG.second);
 
@@ -1308,7 +1307,7 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint8_t dgId = find(m_nxdnYSFTGs, destination);
 			if (dgId != NULL_DGID) {
-				std::string src = m_nxdnLookup.lookup(source);
+				std::string src = nxdnCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("NXDN => YSF, %u>TG%u -> %s>%u", source, destination, src.c_str(), dgId);
 
@@ -1324,9 +1323,9 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint32_t tg = find(m_nxdnP25TGs, destination);
 			if (tg != NULL_ID32) {
-				std::string src = m_nxdnLookup.lookup(source);
+				std::string src = nxdnCallsign(source);
 				if (src != NULL_CALLSIGN) {
-					uint32_t id = m_dmrLookup.lookup(src);
+					uint32_t id = dmrId(src);
 					if (id != NULL_ID32) {
 						LogDebug("NXDN => P25, %u>TG%u -> %u>TG%u", source, destination, id, tg);
 
@@ -1343,7 +1342,7 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			if (destination == m_nxdnFMTG) {
-				std::string src = m_nxdnLookup.lookup(source);
+				std::string src = nxdnCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("NXDN => FM, %u>TG%u -> %s", source, destination, src.c_str());
 
@@ -1387,7 +1386,7 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 
 		std::string dest = find(m_dstarNXDNDests, destination);
 		if (dest != NULL_CALLSIGN) {
-			std::string src = m_nxdnLookup.lookup(source);
+			std::string src = nxdnCallsign(source);
 			if (src != NULL_CALLSIGN) {
 				LogDebug("D-Star <= NXDN, %s>%s <- %u>TG%u", src.c_str(), dest.c_str(), source, destination);
 
@@ -1402,9 +1401,9 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			std::pair<uint8_t, uint32_t> slotTG = find(m_dmrNXDNTGs, destination);
 			if (slotTG.second != NULL_ID32) {
-				std::string src = m_nxdnLookup.lookup(source);
+				std::string src = nxdnCallsign(source);
 				if (src != NULL_CALLSIGN) {
-					uint32_t id = m_dmrLookup.lookup(src);
+					uint32_t id = dmrId(src);
 					if (id != NULL_ID32) {
 						LogDebug("DMR <= NXDN, %u>%u:TG%u <- %u>TG%u", id, slotTG.first, slotTG.second, source, destination);
 
@@ -1423,7 +1422,7 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint8_t dgId = find(m_ysfNXDNDGIds, destination);
 			if (dgId != NULL_DGID) {
-				std::string src = m_nxdnLookup.lookup(source);
+				std::string src = nxdnCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("YSF <= NXDN, %s>%u <- %u>TG%u", src.c_str(), dgId, source, destination);
 
@@ -1439,9 +1438,9 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			uint32_t tg = find(m_p25NXDNTGs, destination);
 			if (tg != NULL_ID32) {
-				std::string src = m_nxdnLookup.lookup(source);
+				std::string src = nxdnCallsign(source);
 				if (src != NULL_CALLSIGN) {
-					uint32_t id = m_dmrLookup.lookup(src);
+					uint32_t id = dmrId(src);
 					if (id != NULL_ID32) {
 						LogDebug("P25 <= NXDN, %u>TG%u <- %u>TG%u", id, tg, source, destination);
 
@@ -1458,7 +1457,7 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			if (destination == m_nxdnFMTG) {
-				std::string src = m_nxdnLookup.lookup(source);
+				std::string src = nxdnCallsign(source);
 				if (src != NULL_CALLSIGN) {
 					LogDebug("FM <= NXDN, %s <- %u>TG%u", src.c_str(), source, destination);
 
@@ -1878,6 +1877,50 @@ void CMetaData::reset()
 	m_rawLength = 0U;
 
 	m_direction = DIRECTION::NONE;
+}
+
+// A callsign with no DMR ID in the lookup table uses this station's own
+// [DMR] Id, so a call is never dropped for want of an ID
+uint32_t CMetaData::dmrId(const std::string& callsign) const
+{
+	uint32_t id = m_dmrLookup.lookup(callsign);
+	if ((id == NULL_ID32) && (m_defaultDMRId != 0U) && (m_defaultDMRId != NULL_ID32)) {
+		LogDebug("No DMR ID for %s, using %u", callsign.c_str(), m_defaultDMRId);
+		return m_defaultDMRId;
+	}
+
+	return id;
+}
+
+// As above, with this station's own [NXDN] Id
+uint16_t CMetaData::nxdnId(const std::string& callsign) const
+{
+	uint16_t id = m_nxdnLookup.lookup(callsign);
+	if ((id == NULL_ID16) && (m_defaultNXDNId != 0U) && (m_defaultNXDNId != NULL_ID16)) {
+		LogDebug("No NXDN ID for %s, using %u", callsign.c_str(), m_defaultNXDNId);
+		return m_defaultNXDNId;
+	}
+
+	return id;
+}
+
+// An ID with no callsign in the lookup table is sent as its number
+std::string CMetaData::dmrCallsign(uint32_t id) const
+{
+	std::string callsign = m_dmrLookup.lookup(id);
+	if (callsign.empty())
+		return std::to_string(id);
+
+	return callsign;
+}
+
+std::string CMetaData::nxdnCallsign(uint16_t id) const
+{
+	std::string callsign = m_nxdnLookup.lookup(id);
+	if (callsign.empty())
+		return std::to_string(id);
+
+	return callsign;
 }
 
 void CMetaData::clock(unsigned int ms)

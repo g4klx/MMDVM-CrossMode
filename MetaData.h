@@ -296,6 +296,11 @@ private:
 	std::string bytesToString(const uint8_t* str, size_t length) const;
 	void stringToBytes(uint8_t* str, size_t length, const std::string& callsign) const;
 
+	uint32_t    dmrId(const std::string& callsign) const;
+	uint16_t    nxdnId(const std::string& callsign) const;
+	std::string dmrCallsign(uint32_t id) const;
+	std::string nxdnCallsign(uint16_t id) const;
+
 	void writeJSONStatus(const std::string& action = "") const;
 	
 	nlohmann::json createAddress(const CDestination& destination) const;
