@@ -120,10 +120,12 @@ public:
 	// The DMR to P25 section
 	bool         getDMRP25Enable() const;
 	std::vector<std::tuple<uint8_t, uint32_t, uint32_t>> getDMRP25TGs() const;
+	std::vector<std::tuple<uint8_t, uint32_t, uint32_t>> getDMRP25Ranges() const;
 
 	// The DMR to NXDN section
 	bool         getDMRNXDNEnable() const;
 	std::vector<std::tuple<uint8_t, uint32_t, uint16_t>> getDMRNXDNTGs() const;
+	std::vector<std::tuple<uint8_t, uint32_t, uint32_t>> getDMRNXDNRanges() const;
 
 	// The DMR to FM section
 	bool         getDMRFMEnable() const;
@@ -371,9 +373,11 @@ private:
 
 	bool         m_dmrP25Enable;
 	std::vector<std::tuple<uint8_t, uint32_t, uint32_t>> m_dmrP25TGs;
+	std::vector<std::tuple<uint8_t, uint32_t, uint32_t>> m_dmrP25Ranges;
 
 	bool         m_dmrNXDNEnable;
 	std::vector<std::tuple<uint8_t, uint32_t, uint16_t>> m_dmrNXDNTGs;
+	std::vector<std::tuple<uint8_t, uint32_t, uint32_t>> m_dmrNXDNRanges;
 
 	bool         m_dmrFMEnable;
 	std::pair<uint8_t, uint32_t> m_dmrFMTG;

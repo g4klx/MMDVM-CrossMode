@@ -146,8 +146,10 @@ m_dmrYSFEnable(false),
 m_dmrYSFTGs(),
 m_dmrP25Enable(false),
 m_dmrP25TGs(),
+m_dmrP25Ranges(),
 m_dmrNXDNEnable(false),
 m_dmrNXDNTGs(),
+m_dmrNXDNRanges(),
 m_dmrFMEnable(false),
 m_dmrFMTG(),
 m_ysfDStarEnable(false),
@@ -653,6 +655,31 @@ bool CConf::read()
 					continue;
 				*p = '\0';
 
+				// A range of talk groups to the P25 talk groups of the same
+				// number, TG=2,7000001-7065535=*: the target is the talk group
+				// less the range's whole millions, and must fit in 16 bits
+				char* dash = ::strchr(value, '-');
+				if (dash != nullptr) {
+					*dash = '\0';
+
+					std::pair<uint8_t, uint32_t> slotTG = getSlotTG(value);
+					uint32_t to = uint32_t(::atoi(dash + 1U));
+					if ((slotTG.first == NULL_SLOT) || (slotTG.second == NULL_ID32) || (to < slotTG.second) || (getString(p + 1U) != "*"))
+						continue;
+
+					uint32_t base = slotTG.second - (slotTG.second % 1000000U);
+					if ((slotTG.second == base) || ((to - base) > 65535U)) {
+						::fprintf(stderr, "DMR => P25, the range %u-%u doesn't fit P25's 16 bit talk groups, ignored\n", slotTG.second, to);
+						continue;
+					}
+#if defined(TRACE_CONFIG)
+					if (m_dmrP25Enable)
+						::fprintf(stdout, "DMR => P25, mapping %u:TG%u-%u to TG%u-%u\n", slotTG.first, slotTG.second, to, slotTG.second - base, to - base);
+#endif
+					m_dmrP25Ranges.push_back(std::tuple<uint8_t, uint32_t, uint32_t>(slotTG.first, slotTG.second, to));
+					continue;
+				}
+
 				std::pair<uint8_t, uint32_t> slotTG = getSlotTG(value);
 				if ((slotTG.first == NULL_SLOT) || (slotTG.second == NULL_ID32))
 					continue;
@@ -673,6 +700,31 @@ bool CConf::read()
 				if (p == nullptr)
 					continue;
 				*p = '\0';
+
+				// A range of talk groups to the NXDN talk groups of the same
+				// number, TG=2,7000001-7065535=*: the target is the talk group
+				// less the range's whole millions, and must fit in 16 bits
+				char* dash = ::strchr(value, '-');
+				if (dash != nullptr) {
+					*dash = '\0';
+
+					std::pair<uint8_t, uint32_t> slotTG = getSlotTG(value);
+					uint32_t to = uint32_t(::atoi(dash + 1U));
+					if ((slotTG.first == NULL_SLOT) || (slotTG.second == NULL_ID32) || (to < slotTG.second) || (getString(p + 1U) != "*"))
+						continue;
+
+					uint32_t base = slotTG.second - (slotTG.second % 1000000U);
+					if ((slotTG.second == base) || ((to - base) > 65535U)) {
+						::fprintf(stderr, "DMR => NXDN, the range %u-%u doesn't fit NXDN's 16 bit talk groups, ignored\n", slotTG.second, to);
+						continue;
+					}
+#if defined(TRACE_CONFIG)
+					if (m_dmrNXDNEnable)
+						::fprintf(stdout, "DMR => NXDN, mapping %u:TG%u-%u to TG%u-%u\n", slotTG.first, slotTG.second, to, slotTG.second - base, to - base);
+#endif
+					m_dmrNXDNRanges.push_back(std::tuple<uint8_t, uint32_t, uint32_t>(slotTG.first, slotTG.second, to));
+					continue;
+				}
 
 				std::pair<uint8_t, uint32_t> slotTG = getSlotTG(value);
 				if ((slotTG.first == NULL_SLOT) || (slotTG.second == NULL_ID32))
@@ -1410,6 +1462,16 @@ bool CConf::getDMRNXDNEnable() const
 std::vector<std::tuple<uint8_t, uint32_t, uint16_t>> CConf::getDMRNXDNTGs() const
 {
 	return m_dmrNXDNTGs;
+}
+
+std::vector<std::tuple<uint8_t, uint32_t, uint32_t>> CConf::getDMRP25Ranges() const
+{
+	return m_dmrP25Ranges;
+}
+
+std::vector<std::tuple<uint8_t, uint32_t, uint32_t>> CConf::getDMRNXDNRanges() const
+{
+	return m_dmrNXDNRanges;
 }
 
 bool CConf::getDMRFMEnable() const

@@ -1029,10 +1029,14 @@ void CMMDVMCrossMode::loadModeTranslationTables(CMetaData& data)
 		data.setDMRDStarTGs(m_conf.getDMRDStarTGs());
 	if (m_conf.getDMRYSFEnable())
 		data.setDMRYSFTGs(m_conf.getDMRYSFTGs());
-	if (m_conf.getDMRP25Enable())
+	if (m_conf.getDMRP25Enable()) {
 		data.setDMRP25TGs(m_conf.getDMRP25TGs());
-	if (m_conf.getDMRNXDNEnable())
+		data.setDMRP25Ranges(m_conf.getDMRP25Ranges());
+	}
+	if (m_conf.getDMRNXDNEnable()) {
 		data.setDMRNXDNTGs(m_conf.getDMRNXDNTGs());
+		data.setDMRNXDNRanges(m_conf.getDMRNXDNRanges());
+	}
 	if (m_conf.getDMRFMEnable())
 		data.setDMRFMTG(m_conf.getDMRFMTG());
 

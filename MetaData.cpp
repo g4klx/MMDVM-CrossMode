@@ -57,6 +57,8 @@ m_dmrDStarTGs(),
 m_dmrYSFTGs(),
 m_dmrP25TGs(),
 m_dmrNXDNTGs(),
+m_dmrP25Ranges(),
+m_dmrNXDNRanges(),
 m_dmrFMTG(),
 m_ysfDStarDGIds(),
 m_ysfDMRDGIds(),
@@ -249,6 +251,16 @@ void CMetaData::setDMRP25TGs(const std::vector<std::tuple<uint8_t, uint32_t, uin
 void CMetaData::setDMRNXDNTGs(const std::vector<std::tuple<uint8_t, uint32_t, uint16_t>>& tgs)
 {
 	m_dmrNXDNTGs = tgs;
+}
+
+void CMetaData::setDMRP25Ranges(const std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>& ranges)
+{
+	m_dmrP25Ranges = ranges;
+}
+
+void CMetaData::setDMRNXDNRanges(const std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>& ranges)
+{
+	m_dmrNXDNRanges = ranges;
 }
 
 void CMetaData::setDMRFMTG(const std::pair<uint8_t, uint32_t>& tg)
@@ -604,6 +616,8 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint32_t tg = find(m_dmrP25TGs, slot, destination);
+			if (tg == NULL_ID32)
+				tg = findTGRange(m_dmrP25Ranges, slot, destination);
 			if (tg != NULL_ID32) {
 				LogDebug("DMR => P25, %u>%u:TG%u -> %u>TG%u", source, slot, destination, source, tg);
 
@@ -618,6 +632,11 @@ void CMetaData::setDMR(NETWORK network, uint8_t slot, uint32_t source, uint32_t 
 
 		if (m_net.m_mode == DATA_MODE::NONE) {
 			uint16_t tg = find(m_dmrNXDNTGs, slot, destination);
+			if (tg == NULL_ID16) {
+				uint32_t target = findTGRange(m_dmrNXDNRanges, slot, destination);
+				if (target != NULL_ID32)
+					tg = uint16_t(target);
+			}
 			if (tg != NULL_ID16) {
 				std::string src = dmrCallsign(source);
 				if (src != NULL_CALLSIGN) {
@@ -1167,6 +1186,8 @@ void CMetaData::setP25(NETWORK network, uint32_t source, uint32_t destination, b
 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			std::pair<uint8_t, uint32_t> slotTG = find(m_dmrP25TGs, destination);
+			if (slotTG.second == NULL_ID32)
+				slotTG = findTGRange(m_dmrP25Ranges, destination);
 			if (slotTG.second != NULL_ID32) {
 				LogDebug("DMR <= P25, %u>%u:TG%u <- %u>TG%u", source, slotTG.first, slotTG.second, source, destination);
 
@@ -1400,6 +1421,8 @@ void CMetaData::setNXDN(NETWORK network, uint16_t source, uint16_t destination, 
 
 		if (m_rf.m_mode == DATA_MODE::NONE) {
 			std::pair<uint8_t, uint32_t> slotTG = find(m_dmrNXDNTGs, destination);
+			if (slotTG.second == NULL_ID32)
+				slotTG = findTGRange(m_dmrNXDNRanges, destination);
 			if (slotTG.second != NULL_ID32) {
 				std::string src = nxdnCallsign(source);
 				if (src != NULL_CALLSIGN) {
@@ -2136,6 +2159,30 @@ std::pair<uint8_t, uint32_t> CMetaData::find(const std::vector<std::tuple<uint8_
 	for (const auto& it : mapping) {
 		if (std::get<2>(it) == tgId)
 			return std::make_pair(std::get<0>(it), std::get<1>(it));
+	}
+
+	return std::make_pair(NULL_SLOT, NULL_ID32);
+}
+
+// DMR talk group => P25/NXDN talk group: the talk group less the range's
+// whole millions (7012345 => 12345)
+uint32_t CMetaData::findTGRange(const std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>& ranges, uint8_t slot, uint32_t tg) const
+{
+	for (const auto& it : ranges) {
+		if ((std::get<0>(it) == slot) && (tg >= std::get<1>(it)) && (tg <= std::get<2>(it)))
+			return tg - (std::get<1>(it) - (std::get<1>(it) % 1000000U));
+	}
+
+	return NULL_ID32;
+}
+
+// P25/NXDN talk group => DMR slot and talk group, through the first range that has it
+std::pair<uint8_t, uint32_t> CMetaData::findTGRange(const std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>& ranges, uint32_t target) const
+{
+	for (const auto& it : ranges) {
+		uint32_t tg = (std::get<1>(it) - (std::get<1>(it) % 1000000U)) + target;
+		if ((tg >= std::get<1>(it)) && (tg <= std::get<2>(it)))
+			return std::make_pair(std::get<0>(it), tg);
 	}
 
 	return std::make_pair(NULL_SLOT, NULL_ID32);
