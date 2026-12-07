@@ -183,7 +183,7 @@ bool CTranscoder::setConversion(uint8_t inMode, uint8_t outMode)
 		return false;
 
 	case TYPE_ACK:
-		LogDebug("Transcoder conversion modes - set from %s to %s", CUtils::getModeName(DATA_MODE(inMode)).c_str(), CUtils::getModeName(DATA_MODE(outMode)).c_str());
+		LogDebug("Transcoder conversion modes - set from %s to %s", getModeName(inMode), getModeName(outMode));
 		return true;
 
 	default:
@@ -300,6 +300,8 @@ bool CTranscoder::write(const uint8_t* data)
 	assert(data != nullptr);
 
 	const uint8_t* header = getDataHeader(m_inMode);
+	if (header == nullptr)
+		return false;
 
 	uint8_t buffer[400U];
 	::memcpy(buffer + 0U, header, DATA_HEADER_LEN);
@@ -343,6 +345,30 @@ uint16_t CTranscoder::getBlockLength(uint8_t mode) const
 		return PCM_DATA_LENGTH;
 	default:
 		return 0U;
+	}
+}
+
+const char* CTranscoder::getModeName(uint8_t mode) const
+{
+	switch (mode) {
+	case MODE_PASS_THROUGH:
+		return "Pass Through";
+	case MODE_DSTAR:
+		return "D-Star";
+	case MODE_DMR_NXDN:
+		return "DMR/NXDN";
+	case MODE_YSFDN:
+		return "YSF DN";
+	case MODE_IMBE:
+		return "IMBE";
+	case MODE_IMBE_FEC:
+		return "IMBE FEC";
+	case MODE_CODEC2_3200:
+		return "Codec 2 3200";
+	case MODE_PCM:
+		return "PCM";
+	default:
+		return "Unknown";
 	}
 }
 

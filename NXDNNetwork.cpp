@@ -19,6 +19,7 @@
 #include "NXDNNetwork.h"
 #include "NXDNDefines.h"
 #include "NXDNLayer3.h"
+#include "NXDNAudio.h"
 #include "NXDNFACCH1.h"
 #include "NXDNLICH.h"
 #include "NXDNCRC.h"
@@ -55,7 +56,7 @@ m_maxAudio(0U)
 	if (CUDPSocket::lookup(remoteAddress, remotePort, m_addr, m_addrLen) != 0)
 		m_addrLen = 0U;
 
-	m_audio = new uint8_t[DMR_NXDN_DATA_LENGTH * 2U];
+	m_audio = new uint8_t[DMR_NXDN_DATA_LENGTH * 4U];
 }
 
 CNXDNNetwork::~CNXDNNetwork()
@@ -107,31 +108,19 @@ bool CNXDNNetwork::writeData(CMetaData& data)
 	if (m_addrLen == 0U)
 		return false;
 
-	switch (m_audioCount) {
-	case 0U:
-		::memcpy(m_audio + 0U, NXDN_SILENCE, DMR_NXDN_DATA_LENGTH);
-		::memcpy(m_audio + DMR_NXDN_DATA_LENGTH, NXDN_SILENCE, DMR_NXDN_DATA_LENGTH);
-
-		if (data.hasData()) {
-			data.getData(m_audio + 0U);
-			m_audioCount = 1U;
-		}
-
-		if (!data.isEnd())
-			return true;
-		break;
-
-	case 1U:
-		if (data.hasData()) {
-			data.getData(m_audio + DMR_NXDN_DATA_LENGTH + DMR_NXDN_DATA_LENGTH + DMR_NXDN_DATA_LENGTH);
-			m_audioCount = 2U;
-		}
-		break;
-
-	default:
-		// This shouldn't happen
-		assert(false);
+	// Four AMBE frames go in each NXDN network frame
+	if (m_audioCount == 0U) {
+		for (uint16_t i = 0U; i < 4U; i++)
+			::memcpy(m_audio + (i * DMR_NXDN_DATA_LENGTH), NXDN_SILENCE, DMR_NXDN_DATA_LENGTH);
 	}
+
+	if (data.hasData() && (m_audioCount < 4U)) {
+		data.getData(m_audio + (m_audioCount * DMR_NXDN_DATA_LENGTH));
+		m_audioCount++;
+	}
+
+	if ((m_audioCount < 4U) && !data.isEnd())
+		return true;
 
 	if (m_seqNo == 0U) {
 		bool ret = writeHeader(data);
@@ -170,10 +159,9 @@ bool CNXDNNetwork::writeHeader(CMetaData& data)
 
 	::memcpy(buffer + 40U, HEADER_BYTES, 8U);
 
-	NETWORK network = NETWORK::NET;
 	uint16_t srcId = 0U, dstId = 0U;
 	bool grp = true;
-	data.getNXDN(network, srcId, dstId, grp);
+	data.getNXDN(m_network, srcId, dstId, grp);
 
 	if (grp)
 		buffer[47U] = 0x20U;
@@ -220,10 +208,9 @@ bool CNXDNNetwork::writeBody(CMetaData& data)
 
 	buffer[40U] = 0xAEU;
 
-	NETWORK network = NETWORK::NET;
 	uint16_t srcId = 0U, dstId = 0U;
 	bool grp = true;
-	data.getNXDN(network, srcId, dstId, grp);
+	data.getNXDN(m_network, srcId, dstId, grp);
 
 	unsigned char sacch[12U];
 	::memset(sacch, 0x00U, 12U);
@@ -265,8 +252,10 @@ bool CNXDNNetwork::writeBody(CMetaData& data)
 
 	CNXDNCRC::encodeCRC6(buffer + 41U, 26U);
 
-	::memcpy(buffer + 45U + 0U,  m_audio + 0U,                   DMR_NXDN_DATA_LENGTH);
-	::memcpy(buffer + 45U + 14U, m_audio + DMR_NXDN_DATA_LENGTH, DMR_NXDN_DATA_LENGTH);
+	// The network carries the AMBE frames without their FEC, two to a block
+	CNXDNAudio audio;
+	audio.decode(m_audio + 0U,                                           buffer + 45U + 0U);
+	audio.decode(m_audio + DMR_NXDN_DATA_LENGTH + DMR_NXDN_DATA_LENGTH, buffer + 45U + 14U);
 
 	m_audioCount = 0U;
 	m_seqNo++;
@@ -301,10 +290,9 @@ bool CNXDNNetwork::writeTrailer(CMetaData& data)
 
 	::memcpy(buffer + 40U, TRAILER_BYTES, 8U);
 
-	NETWORK network = NETWORK::NET;
 	uint16_t srcId = 0U, dstId = 0U;
 	bool grp = true;
-	data.getNXDN(network, srcId, dstId, grp);
+	data.getNXDN(m_network, srcId, dstId, grp);
 
 	if (grp)
 		buffer[47U] = 0x20U;
@@ -408,26 +396,18 @@ bool CNXDNNetwork::read(CMetaData& data)
 		return false;
 	}
 
+	// The network frame has the raw LICH at 40, the SACCH at 41, and the
+	// FACCH1 or audio blocks at 45 and 59
 	CNXDNLICH lich;
-	lich.decode(buffer + 42U);
+	lich.setRaw(buffer[40U]);
 
 	uint8_t usc = lich.getFCT();
 	if (usc == NXDN_LICH_USC_UDCH)
 		return false;
 
 	if (usc == NXDN_LICH_USC_SACCH_NS) {
-		CNXDNFACCH1 facch;
-		bool valid = facch.decode(buffer + 42U, NXDN_FSW_LENGTH_BITS + NXDN_LICH_LENGTH_BITS + NXDN_SACCH_LENGTH_BITS);
-		if (!valid)
-			valid = facch.decode(buffer + 42U, NXDN_FSW_LENGTH_BITS + NXDN_LICH_LENGTH_BITS + NXDN_SACCH_LENGTH_BITS + NXDN_FACCH1_LENGTH_BITS);
-		if (!valid)
-			return false;
-
-		uint8_t buffer[10U];
-		facch.getData(buffer);
-
 		CNXDNLayer3 layer3;
-		layer3.decode(buffer, NXDN_FACCH1_LENGTH_BITS);
+		layer3.decode(buffer + 45U, 80U);
 
 		uint8_t type = layer3.getMessageType();
 		switch (type) {
@@ -449,26 +429,25 @@ bool CNXDNNetwork::read(CMetaData& data)
 	} else {
 		uint8_t option = lich.getOption();
 
+		// Put the FEC back for the transcoder, two frames to a block
+		CNXDNAudio audio;
+
 		switch (option) {
 		case NXDN_LICH_STEAL_NONE:
-			::memcpy(m_audio + 0U,                                                                 buffer + 45U + 0U,  DMR_NXDN_DATA_LENGTH);
-			::memcpy(m_audio + DMR_NXDN_DATA_LENGTH,                                               buffer + 45U + 9U,  DMR_NXDN_DATA_LENGTH);
-			::memcpy(m_audio + DMR_NXDN_DATA_LENGTH + DMR_NXDN_DATA_LENGTH,                        buffer + 45U + 18U, DMR_NXDN_DATA_LENGTH);
-			::memcpy(m_audio + DMR_NXDN_DATA_LENGTH + DMR_NXDN_DATA_LENGTH + DMR_NXDN_DATA_LENGTH, buffer + 45U + 27U, DMR_NXDN_DATA_LENGTH);
+			audio.encode(buffer + 45U + 0U,  m_audio + 0U);
+			audio.encode(buffer + 45U + 14U, m_audio + DMR_NXDN_DATA_LENGTH + DMR_NXDN_DATA_LENGTH);
 			data.setData(m_audio + 0U);
 			m_audioCount = 1U;
 			m_maxAudio   = 4U;
 			break;
 		case NXDN_LICH_STEAL_FACCH1_1:
-			::memcpy(m_audio + 0U,                   buffer + 45U + 18U, DMR_NXDN_DATA_LENGTH);
-			::memcpy(m_audio + DMR_NXDN_DATA_LENGTH, buffer + 45U + 32U, DMR_NXDN_DATA_LENGTH);
+			audio.encode(buffer + 45U + 14U, m_audio + 0U);
 			data.setData(m_audio + 0U);
 			m_audioCount = 1U;
 			m_maxAudio   = 2U;
 			break;
 		case NXDN_LICH_STEAL_FACCH1_2:
-			::memcpy(m_audio + 0U,                   buffer + 45U + 0U, DMR_NXDN_DATA_LENGTH);
-			::memcpy(m_audio + DMR_NXDN_DATA_LENGTH, buffer + 45U + 9U, DMR_NXDN_DATA_LENGTH);
+			audio.encode(buffer + 45U + 0U, m_audio + 0U);
 			data.setData(m_audio + 0U);
 			m_audioCount = 1U;
 			m_maxAudio   = 2U;

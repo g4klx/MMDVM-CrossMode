@@ -108,6 +108,8 @@ public:
 	void setDMRYSFTGs(const std::vector<std::tuple<uint8_t, uint32_t, uint8_t>>& tgs);
 	void setDMRP25TGs(const std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>& tgs);
 	void setDMRNXDNTGs(const std::vector<std::tuple<uint8_t, uint32_t, uint16_t>>& tgs);
+	void setDMRP25Ranges(const std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>& ranges);
+	void setDMRNXDNRanges(const std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>& ranges);
 	void setDMRFMTG(const std::pair<uint8_t, uint32_t>& tg);
 
 	void setYSFDStarDGIds(const std::vector<std::pair<uint8_t, std::string>>& dgIds);
@@ -193,6 +195,8 @@ private:
 	std::vector<std::tuple<uint8_t, uint32_t, uint8_t>>     m_dmrYSFTGs;
 	std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>    m_dmrP25TGs;
 	std::vector<std::tuple<uint8_t, uint32_t, uint16_t>>    m_dmrNXDNTGs;
+	std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>    m_dmrP25Ranges;
+	std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>    m_dmrNXDNRanges;
 	std::pair<uint8_t, uint32_t>                            m_dmrFMTG;
 
 	std::vector<std::pair<uint8_t, std::string>>            m_ysfDStarDGIds;
@@ -254,6 +258,8 @@ private:
 	// <uint8_t, uint32_t> <=> uint16_t
 	std::pair<uint8_t, uint32_t> find(const std::vector<std::tuple<uint8_t, uint32_t, uint16_t>>& mapping, uint16_t tgId) const;
 	uint16_t find(const std::vector<std::tuple<uint8_t, uint32_t, uint16_t>>& mapping, uint8_t slot, uint32_t tgId) const;
+	uint32_t findTGRange(const std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>& ranges, uint8_t slot, uint32_t tg) const;
+	std::pair<uint8_t, uint32_t> findTGRange(const std::vector<std::tuple<uint8_t, uint32_t, uint32_t>>& ranges, uint32_t target) const;
 
 	std::pair<uint8_t, uint32_t> find(const std::vector<std::tuple<uint16_t, uint8_t, uint32_t>>& mapping, uint16_t tgId) const;
 	uint16_t find(const std::vector<std::tuple<uint16_t, uint8_t, uint32_t>>& mapping, uint8_t slot, uint32_t tgId) const;
@@ -295,6 +301,11 @@ private:
 
 	std::string bytesToString(const uint8_t* str, size_t length) const;
 	void stringToBytes(uint8_t* str, size_t length, const std::string& callsign) const;
+
+	uint32_t    dmrId(const std::string& callsign) const;
+	uint16_t    nxdnId(const std::string& callsign) const;
+	std::string dmrCallsign(uint32_t id) const;
+	std::string nxdnCallsign(uint16_t id) const;
 
 	void writeJSONStatus(const std::string& action = "") const;
 	

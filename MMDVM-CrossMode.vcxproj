@@ -173,6 +173,7 @@
     <ClInclude Include="MQTTConnection.h" />
     <ClInclude Include="Network.h" />
     <ClInclude Include="NXDNConvolution.h" />
+    <ClInclude Include="NXDNAudio.h" />
     <ClInclude Include="NXDNCRC.h" />
     <ClInclude Include="NXDNDefines.h" />
     <ClInclude Include="NXDNFACCH1.h" />
@@ -217,6 +218,7 @@
     <ClCompile Include="MQTTConnection.cpp" />
     <ClCompile Include="Network.cpp" />
     <ClCompile Include="NXDNConvolution.cpp" />
+    <ClCompile Include="NXDNAudio.cpp" />
     <ClCompile Include="NXDNCRC.cpp" />
     <ClCompile Include="NXDNFACCH1.cpp" />
     <ClCompile Include="NXDNLayer3.cpp" />
