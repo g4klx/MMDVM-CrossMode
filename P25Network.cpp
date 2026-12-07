@@ -310,6 +310,10 @@ void CP25Network::clock(unsigned int ms)
 			CUtils::dump(1U, "P25 Net Network Data Received", buffer, length);
 	}
 
+	// P25Gateway's poll and unlink to its repeater are no voice
+	if ((buffer[0U] == 0xF0U) || (buffer[0U] == 0xF1U))
+		return;
+
 	uint8_t c = length;
 	m_buffer.add(&c, 1U);
 
